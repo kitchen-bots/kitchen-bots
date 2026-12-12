@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import crypto from 'crypto';
+import { resolveDbConnection } from './db-connection';
 
 export interface AuthenticatedUser {
   id: number | string;
@@ -104,11 +105,10 @@ export async function authenticateRequest(req: NextRequest): Promise<Authenticat
     try {
       const { Pool } = await import('pg');
       const dbUri = process.env.DATABASE_URI || 'postgresql://postgres:postgres@127.0.0.1:5432/kitchen_bots';
-      const isRemote = dbUri.includes('supabase.com') || dbUri.includes('pooler');
-      const cleanUri = isRemote ? dbUri.replace(/([?&])sslmode=[^&]+(&|$)/, '$1').replace(/\?$/, '') : dbUri;
+      const { connectionString, ssl } = resolveDbConnection(dbUri);
       const pool = new Pool({
-        connectionString: cleanUri,
-        ssl: isRemote ? { rejectUnauthorized: false } : undefined,
+        connectionString,
+        ssl,
         max: 2,
       });
       const res = await pool.query('SELECT role FROM users WHERE id = $1 LIMIT 1', [payload.id]);
