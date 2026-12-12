@@ -1,5 +1,6 @@
 import { Pool } from 'pg';
 import type { StockMovement, InventoryBalance, StockMovementType, InvoiceRecord, PaymentTransaction } from '@kitchen-bots/types';
+import { resolveDbConnection } from './db-connection';
 
 export class PostgresOperationsRepository {
   private pool: Pool;
@@ -26,8 +27,11 @@ export class PostgresOperationsRepository {
         throw new Error('Database target is ambiguous: neither OPERATIONS_DATABASE_URI nor DATABASE_URI is defined. Failing closed.');
       }
 
+      const { connectionString, ssl } = resolveDbConnection(connStr);
+
       this.pool = new Pool({
-        connectionString: connStr,
+        connectionString,
+        ssl,
         max: 5,
         idleTimeoutMillis: 5000,
         connectionTimeoutMillis: 10000,

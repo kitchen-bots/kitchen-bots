@@ -14,6 +14,7 @@ import { Enquiries } from './collections/Enquiries';
 import { Services } from './collections/Services';
 import { Documents } from './collections/Documents';
 import { Media } from './collections/Media';
+import { resolveDbConnection } from './lib/db-connection';
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
@@ -25,9 +26,7 @@ const rawDbUri =
     ? DEFAULT_REMOTE_DB
     : 'postgresql://localhost:5432/kitchen_bots_test');
 
-const isRemoteDb = rawDbUri.includes('supabase.com') || rawDbUri.includes('pooler') || rawDbUri.includes('sslmode=');
-// Strip sslmode from URI string so pg doesn't conflict with our ssl config object
-const connectionString = isRemoteDb ? rawDbUri.replace(/([?&])sslmode=[^&]+(&|$)/, '$1').replace(/\?$/, '') : rawDbUri;
+const { connectionString, ssl } = resolveDbConnection(rawDbUri);
 
 export default buildConfig({
   admin: {
@@ -92,7 +91,7 @@ export default buildConfig({
   db: postgresAdapter({
     pool: {
       connectionString,
-      ssl: isRemoteDb ? { rejectUnauthorized: false } : undefined,
+      ssl,
       max: 5,
       min: 0,
       idleTimeoutMillis: 5000,
